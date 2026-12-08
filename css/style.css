@@ -1,0 +1,296 @@
+/*
+  REDAKTOR SEMANTYCZNY. Plik: css/style.css (wygląd strony).
+  Zawiera kolory, układ kolumn, wygląd edytora i makiety gazety.
+  Autor: Mateusz Kostrzeński.
+  Czytaj od góry: zmienne, podstawy, układ, edytor, makieta, okna, dodatki.
+*/
+
+/* ===== 1. ZMIENNE (kolory, czcionki) =====
+   Zmienne CSS (--nazwa) definiujemy raz i używamy wszędzie przez var(--nazwa).
+   Dzięki temu zmiana koloru w jednym miejscu zmienia całą stronę. */
+:root{
+  --desk:#d8c898; --ui:#eee1bf; --ui2:#e2d1a3; --ink:#241b10; --muted:#66563a; --line:#a89265;
+  --accent:#8e2a1a; --accent-ink:#f6ebcf; --good:#3b5a28; --bad:#8e2a1a; --idle:#85734f;
+  --paper:#eadcb6; --paper-ink:#231a0f; --paper-mute:#5c4d33;
+  --serif:Georgia,"Times New Roman",serif; --display:"Bodoni MT","Didot",Georgia,"Times New Roman",serif;
+  --black:"Old English Text MT","UnifrakturCook","Blackadder ITC","Goudy Text MT",Georgia,serif;
+  --sans:"Century Schoolbook","New Century Schoolbook",Georgia,"Times New Roman",serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --pen:#2d3f73; --hand:"Segoe Script","Bradley Hand","Snell Roundhand","Lucida Handwriting","Comic Sans MS","Brush Script MT",cursive;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36  0 0 0 0 .26  0 0 0 0 .12  0 0 0 .24 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
+}
+/* Motyw ciemny: te same zmienne, inne wartości. Włącza się, gdy system użytkownika ma tryb ciemny. */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --desk:#17120b; --ui:#241c11; --ui2:#2f2517; --ink:#eadcb8; --muted:#b09c75; --line:#4a3b24;
+  --accent:#d4664f; --accent-ink:#1b140b; --pen:#a9bcf5; --good:#9cc07a; --bad:#e07a62; --idle:#9a8860; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --desk:#17120b; --ui:#241c11; --ui2:#2f2517; --ink:#eadcb8; --muted:#b09c75; --line:#4a3b24;
+  --accent:#d4664f; --accent-ink:#1b140b; --pen:#a9bcf5; --good:#9cc07a; --bad:#e07a62; --idle:#9a8860; color-scheme:dark}
+
+/* ===== 2. USTAWIENIA PODSTAWOWE =====
+   box-sizing:border-box sprawia, że width zawiera padding i border (łatwiej liczyć rozmiary). */
+*{box-sizing:border-box}
+/* Atrybut hidden ma zawsze ukrywać element, nawet gdy inna reguła ustawia display. */
+[hidden]{display:none!important}
+/* Tło strony, kolor i krój tekstu. padding-left/right z env() omija wycięcia ekranu w telefonach. */
+body{background:var(--desk) var(--grain);color:var(--ink);font:14px/1.5 var(--sans);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+code,kbd{font-family:var(--mono)}
+/* Kontener aplikacji: elementy jeden pod drugim (flex, kolumna) z odstępem 12px. */
+.app{display:flex;flex-direction:column;gap:12px;padding-block:12px}
+.app.loading .cols{visibility:hidden}
+/* Tekst widoczny tylko dla czytników ekranu (nagłówki h2 pomagają niewidomym nawigować po stronie). */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.foot{border-top:3px double var(--ink);padding-top:10px;font:italic 13px var(--sans);color:var(--muted);text-align:center}
+.foot p{margin:0 0 4px}
+.foot p:first-child{font-style:normal;font-weight:700;color:var(--ink);font-variant:small-caps;letter-spacing:.05em;font-size:14px}
+.foot-note{font-size:12px}
+
+/* ===== 3. NAGŁÓWEK, PRZYCISKI =====
+   .bar to nagłówek strony; .btn to wspólny wygląd przycisków. */
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;border-bottom:3px double var(--ink);padding-bottom:8px}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;min-width:0}
+.brand h1{font:400 34px/1 var(--black);letter-spacing:.01em;margin:0;font-weight:700}
+.brand span{font:700 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.bar nav{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1.5px solid var(--ink);background:var(--ui);padding:6px 12px;border-radius:3px;font-weight:600}
+.btn:hover{background:var(--ui2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.warn{border-color:var(--bad);color:var(--bad)}
+
+/* ===== 4. UKŁAD DWÓCH KOLUMN =====
+   Na telefonie kolumny są jedna pod drugą. Od 1000px szerokości dzielimy je 45% / 55% (CSS Grid).
+   Prawa kolumna jest "przyklejona" (sticky), gdy ekran jest dość wysoki, więc podgląd nie ucieka przy przewijaniu. */
+.cols{display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:1000px){
+  .cols{grid-template-columns:minmax(0,45fr) minmax(0,55fr);align-items:start}
+  .right .stagewrap{height:30rem}
+  .right .korekta{max-height:16rem}
+}
+@media (min-width:1000px) and (min-height:860px){
+  .right{position:sticky;top:12px}
+}
+.col{min-width:0;display:flex;flex-direction:column;gap:12px}
+.right{gap:10px}
+
+/* ===== 5. NUMERY ZADAŃ (kwadraciki) ===== */
+.levels{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.levels .lbl{font:700 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.chip{width:34px;height:34px;border:1.5px solid var(--line);background:var(--ui);border-radius:3px;font:700 13px var(--sans);position:relative}
+.chip.done{background:var(--good);border-color:var(--good);color:#fff}
+.chip.cur{outline:3px solid var(--accent);outline-offset:1px}
+.chip:hover{border-color:var(--ink)}
+
+/* ===== 6. KARTA ZADANIA I WSKAZÓWKA ===== */
+.task{background:var(--ui);border:1px solid var(--line);border-top:4px solid var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.dept{font:800 11px var(--sans);letter-spacing:.2em;color:var(--accent);text-transform:uppercase}
+.task h2{font:800 22px/1.15 var(--serif);margin:0;text-wrap:balance}
+.task p{margin:0;max-width:68ch}
+.task code,.hintbox code,.korekta code{background:var(--ui2);padding:0 4px;border-radius:2px;font-size:.92em}
+details.notes{border-top:1px dashed var(--line);padding-top:6px}
+details.notes summary{cursor:pointer;font:700 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+details.notes p{margin-top:6px;font-size:13px}
+.hintbox{background:var(--ui2);border-left:4px solid var(--accent);padding:8px 12px;font-size:13px}
+.hintbox ul{margin:4px 0 0;padding-left:18px}
+
+/* ===== 7. EDYTOR KODU =====
+   Edytor to trzy warstwy w jednym miejscu: numery linii, pokolorowany kod (<pre>) i przezroczysta <textarea>.
+   Muszą mieć identyczny font i line-height, inaczej kolory "uciekną" względem kursora.
+   Stała wysokość (22rem) i stała wysokość linii (21px) sprawiają, że edytor nie zmienia rozmiaru podczas ładowania. */
+.editor{background:#1a150d;color:#e6d9ba;border-radius:4px;overflow:hidden;border:1px solid #000;font:13px/21px var(--mono);font-variant-ligatures:none}
+.edhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 12px;background:#120e08;color:#8d93a1;font:600 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;flex-wrap:wrap}
+.edhead label{display:flex;gap:6px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500}
+.lk{display:flex;color:#6f7686;white-space:pre;overflow:hidden;background:#140f09;user-select:none}
+.ln{width:44px;flex:none;text-align:right;padding-right:12px;color:#565d6d}
+.lk span.c{padding-right:8px;overflow:hidden;text-overflow:ellipsis}
+.edbody{display:flex;height:22rem;border-block:1px solid #262a33}
+#lockTop{min-height:84px}
+#lockBot{min-height:42px}
+.gut{width:44px;flex:none;overflow:hidden;background:#16110a;color:#565d6d;text-align:right;position:relative}
+.gut div{padding:10px 12px 10px 0;white-space:pre}
+.cw{position:relative;flex:1;min-width:0}
+.cw pre,.cw textarea{position:absolute;inset:0;margin:0;padding:10px 12px;font:13px/21px var(--mono);font-variant-ligatures:none;tab-size:2;white-space:pre;letter-spacing:0;word-spacing:0}
+.cw pre{overflow:hidden;pointer-events:none}
+.cw pre code{display:block;min-width:100%;font:inherit}
+.cw textarea{background:transparent;color:#e6d9ba;caret-color:#fff;border:0;outline:0;resize:none;overflow:auto;width:100%;height:100%}
+.cw.on textarea{color:transparent}
+.cw textarea::selection{background:rgba(110,150,255,.4);color:transparent}
+/* Kolory składni: komentarze, nawiasy, znaczniki, znaczniki semantyczne, atrybuty, wartości. */
+.t-cm{color:#69738a;font-style:italic}.t-br{color:#7f8799}.t-tag{color:#e08a5c}.t-sem{color:#6ec5ff;font-weight:700}.t-div{color:#a2a8b5}
+.t-at{color:#e6c46e}.t-av{color:#9fd18a}
+/* Pasek z błędami składni pod edytorem (np. niezamknięty znacznik). */
+.ederrs{padding:8px 12px;background:#2b1513;color:#ffb3a7;font:12px/1.5 var(--sans);display:none}
+.ederrs.on{display:block}
+.ederrs div+div{margin-top:2px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.actions .grow{flex:1}
+.meta{font:12px var(--sans);color:var(--muted)}
+
+/* ===== 8. PRAWA STRONA: PODGLĄD I PIECZĄTKA ===== */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tabs .lbl{font:700 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.seg{border:1.5px solid var(--ink);background:var(--ui);padding:4px 10px;border-radius:3px;font-weight:600;font-size:13px}
+.seg[aria-pressed="true"]{background:var(--ink);color:var(--ui)}
+.stagewrap{max-height:34rem;overflow:auto;border:1px solid var(--line);background:var(--paper);position:relative;container-type:inline-size;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.stage{position:relative;min-height:100%}
+/* Trzy widoki podglądu: sam skład, sama makieta, nałożenie makiety na skład. */
+.v-live #paperTarget{display:none}
+.v-target #paperLive{display:none}
+.v-overlay #paperTarget{position:absolute;inset:0;pointer-events:none}
+/* Pieczątka "ZŁAMANO POPRAWNIE" z animacją @keyframes. */
+.stamp{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%) rotate(-11deg);border:5px double var(--accent);color:var(--accent);font:900 clamp(22px,4.6vw,36px)/1 var(--display);letter-spacing:.07em;padding:10px 20px;opacity:0;pointer-events:none;mix-blend-mode:multiply;background:rgba(243,238,225,.55);text-align:center;white-space:nowrap;z-index:5}
+.stamp small{display:block;font:700 11px var(--sans);letter-spacing:.2em;margin-top:6px}
+.stamp.show{opacity:.93;animation:stamp .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes stamp{from{transform:translate(-50%,-50%) rotate(-11deg) scale(2.6);opacity:0}to{transform:translate(-50%,-50%) rotate(-11deg) scale(1);opacity:.93}}
+.stagewrap.pass{box-shadow:0 0 0 3px var(--good)}
+
+/* ===== 9. MAKIETA GAZETY =====
+   Wygląd każdego znacznika w podglądzie zależy od NAZWY znacznika. Dlatego zamiana <div> na <header> zmienia wygląd.
+   .paper:has(>aside) to selektor "rodzic, który ma bezpośrednie dziecko aside": wtedy robimy drugą kolumnę. */
+.paper{--tc:#8a8578;background:var(--paper);color:var(--paper-ink);font:15px/1.5 var(--serif);padding:24px 16px 18px;display:grid;grid-template-columns:minmax(0,1fr);gap:20px 14px;grid-auto-flow:row dense;align-content:start;min-height:100%}
+.paper>*{grid-column:1/-1}
+.paper:has(>aside){grid-template-columns:minmax(0,1fr) minmax(150px,30%)}
+.paper>main{grid-column:1}.paper>aside{grid-column:2}
+@container (max-width:520px){.paper:has(>aside){grid-template-columns:minmax(0,1fr)}.paper>main,.paper>aside{grid-column:1/-1}}
+.paper h1{font:700 22px/1.1 var(--serif);margin:0 0 4px}
+.paper h2{font:700 19px/1.2 var(--serif);margin:0 0 6px}
+.paper h3{font:700 16px/1.25 var(--serif);margin:0 0 5px}
+.paper p{margin:0 0 8px;font-size:14px}
+.paper ul{margin:0;padding-left:18px}
+.paper a{color:inherit;text-decoration:underline dotted;cursor:default}
+.paper strong{font-weight:800}
+.paper b{font-weight:700}
+/* Skrypt dopisuje do elementów atrybut data-tag. CSS rysuje z niego ramkę i plakietkę z nazwą znacznika. */
+.paper [data-tag]{position:relative;padding:15px 10px 8px;border:1.5px solid var(--tc);border-radius:2px;min-width:0}
+.paper [data-tag]::before{content:"<" attr(data-tag) ">";position:absolute;top:-9px;left:8px;font:700 10px/1 var(--mono);background:var(--tc);color:#fff;padding:3px 6px;border-radius:2px;letter-spacing:.02em;z-index:1}
+.paper [data-tag="div"]{border-style:dashed;--tc:#8a8578;background:repeating-linear-gradient(135deg,transparent 0 9px,rgba(0,0,0,.035) 9px 18px)}
+/* Każdy znacznik semantyczny ma swój kolor ramki (zmienna --tc). */
+.paper [data-tag="header"]{--tc:#2b59c3}.paper [data-tag="nav"]{--tc:#7a3fb0}.paper [data-tag="main"]{--tc:#1d7a58}
+.paper [data-tag="aside"]{--tc:#b06800}.paper [data-tag="footer"]{--tc:#4d5663}.paper [data-tag="article"]{--tc:#c4301c}
+.paper [data-tag="section"]{--tc:#0c7b86}.paper [data-tag="figure"]{--tc:#a33b76}.paper [data-tag="figcaption"]{--tc:#a33b76}
+.paper [data-tag="address"]{--tc:#7a5a2b}.paper [data-tag="blockquote"]{--tc:#4a64c8}
+/* Winieta gazety (header na górze), pasek działów (nav) i obszar główny. */
+.paper>header{text-align:center;padding-top:20px}
+.paper>header h1{font:700 clamp(28px,7cqw,52px)/1 var(--black);letter-spacing:.01em;border-bottom:4px double var(--paper-ink);padding-bottom:8px;margin-bottom:6px}
+.paper>header p{font:700 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;margin:0;color:var(--paper-mute)}
+.paper>nav ul{display:flex;flex-wrap:wrap;gap:4px 22px;list-style:none;padding:0;font:800 12px var(--sans);text-transform:uppercase;letter-spacing:.12em;justify-content:center}
+.paper>nav{padding-top:14px;border-block-width:3px}
+.paper main{display:grid;gap:18px;align-content:start}
+.paper main:has(>article+article),.paper section:has(>article+article){grid-template-columns:repeat(2,minmax(0,1fr))}
+.paper main>:not(article),.paper section>:not(article){grid-column:1/-1}
+.paper section{display:grid;gap:14px;align-content:start;padding-top:18px}
+.paper section>h2{font:800 12px var(--sans);text-transform:uppercase;letter-spacing:.2em;border-bottom:2px solid var(--paper-ink);padding-bottom:4px;margin:0}
+/* Artykuł: jasna karta z dużą pierwszą literą (::first-letter). */
+.paper article{background:#f3e9cd;box-shadow:0 1px 0 rgba(0,0,0,.18)}
+.paper article h2{font:800 21px/1.15 var(--display)}
+.paper article>p:first-of-type::first-letter{font:900 2.5em/.85 var(--display);float:left;padding:3px 5px 0 0}
+.paper article>header,.paper article>footer{font:12px/1.4 var(--sans);color:var(--paper-mute);padding-block:14px 6px}
+.paper article>header h2{color:var(--paper-ink)}
+.paper article>header p,.paper article>footer p{font:12px/1.4 var(--sans);margin:0}
+/* Szpalta boczna (aside), stopka, zdjęcia z podpisem, adres, cytat i data. */
+.paper aside{background:#dccfa6}
+.paper aside h2{font:800 12px var(--sans);text-transform:uppercase;letter-spacing:.16em;border-bottom:2px solid var(--paper-ink);padding-bottom:3px;margin-top:6px}
+.paper aside ul{list-style:none;padding:0;margin-bottom:8px}
+.paper aside li{border-top:1px dotted var(--paper-mute);padding:4px 0;font-size:13px}
+.paper>footer{background:#2a2115;color:#eadcb8;font:12px/1.5 var(--sans)}
+.paper>footer p{font-size:12px;margin:0 0 4px}
+.paper figure{margin:0 0 8px}
+.paper img{display:block;width:100%;height:112px;object-fit:cover;background:#cfc8b3}
+.paper figcaption{font:italic 12px/1.4 var(--sans);color:var(--paper-mute);margin-top:4px}
+.paper figcaption p{font:inherit;margin:0}
+.paper address{font:normal 12px/1.55 var(--sans);padding-top:16px}
+.paper address p{font:inherit;margin:0 0 2px}
+.paper blockquote{margin:8px 0;font-style:italic}
+.paper blockquote p{font-size:15px}
+.paper time{font-variant:small-caps;text-decoration:underline dotted #4a64c8;text-underline-offset:3px}
+.paper [data-bid].hl{outline:3px solid var(--accent);outline-offset:2px}
+/* "Widmo": ta sama makieta, ale przezroczysta i tylko z kreskowanymi ramkami (widok nałożenia). */
+.ghost,.ghost *{color:transparent!important;background:transparent!important;box-shadow:none!important;text-decoration:none!important}
+.ghost [data-tag]{border:2px dashed var(--tc)!important}
+.ghost img{opacity:0}
+.ghost [data-tag]::before{color:#fff!important;background:var(--tc)!important;opacity:.8}
+
+/* ===== 10. KOREKTA REDAKCYJNA (lista uwag) ===== */
+.korekta{background:var(--ui);border:1px solid var(--line);border-top:4px solid var(--accent);overflow:auto;padding:10px 14px}
+.kh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;margin-bottom:6px}
+.kh h3{margin:0;font:800 13px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.kh span{font:12px var(--sans);color:var(--muted)}
+.lead{background:var(--ui2);padding:8px 10px;border-left:4px solid var(--idle);margin-bottom:8px;font-size:13px}
+.lead.ok{border-color:var(--good)}.lead.bad{border-color:var(--bad)}
+.rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.row{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;padding:6px 8px;border:1px solid var(--line);background:var(--ui);font-size:13px}
+.row .ico{font-weight:900;text-align:center}
+.row.ok .ico{color:var(--good)}.row.bad .ico{color:var(--bad)}.row.idle .ico{color:var(--idle)}
+.row.bad{border-color:var(--bad)}
+.row.fresh{box-shadow:inset 4px 0 0 var(--accent)}
+.row .rh{font-weight:700;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row p{margin:2px 0 0;color:var(--muted)}
+.row.bad p{color:var(--ink)}
+.chiptag{font:700 11px var(--mono);background:var(--ui2);border:1px solid var(--line);padding:0 5px;border-radius:2px}
+.sub{font:700 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:10px 0 4px}
+
+/* ===== 11. OKNA MODALNE I POWIADOMIENIE ===== */
+.ov{position:fixed;inset:0;background:rgba(10,10,12,.62);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));z-index:50}
+.modal{background:var(--ui);color:var(--ink);width:min(860px,100%);max-height:100%;display:flex;flex-direction:column;border:2px solid var(--ink);border-top-width:6px}
+.mh{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mh h2{margin:0;font:900 22px var(--display)}
+.mtabs{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line)}
+.mb{padding:12px 14px;overflow:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.card{border:1px solid var(--line);padding:10px 12px;background:var(--ui)}
+.card h3{margin:0 0 4px;font:800 15px var(--mono)}
+.card p{margin:4px 0;font-size:13px}
+.card .trap{color:var(--bad)}
+.card pre{margin:6px 0 0;background:#1a150d;color:#e6d9ba;padding:8px;font:12px/1.5 var(--mono);overflow:auto}
+.mb ol,.mb ul{padding-left:20px}.mb li{margin-bottom:6px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+.tbl-wrap{overflow:auto}
+.toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--ui);padding:10px 16px;border-radius:3px;font-weight:600;z-index:60;max-width:min(560px,calc(100% - 32px));box-shadow:0 4px 18px rgba(0,0,0,.35)}
+
+/* ===== 12. MOTYW GAZETY Z 1880 ROKU =====
+   Te reguły są na końcu, więc nadpisują wcześniejsze (przy równej ważności wygrywa reguła późniejsza). */
+.paper{background-image:var(--grain);box-shadow:inset 0 0 80px rgba(110,80,30,.28)}
+.btn,.chip,.seg{border-radius:0;font-variant:small-caps;letter-spacing:.04em;box-shadow:2px 2px 0 var(--ink)}
+.btn:active,.chip:active,.seg:active{box-shadow:none;transform:translate(2px,2px)}
+.seg[aria-pressed="true"]{box-shadow:none}
+.task,.korekta,.modal,.card,.row,.lead,.hintbox{border-radius:0}
+.dateline{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;border-bottom:1px solid var(--ink);padding-bottom:6px;font:italic 12px var(--sans);color:var(--muted);letter-spacing:.04em}
+.dateline .orn{font-style:normal;font-variant:small-caps;letter-spacing:.14em;font-weight:700;color:var(--ink);flex:1;text-align:center;min-width:200px}
+.diffs{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.diffs .lbl{font:700 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.diffs .meta{flex-basis:100%;margin:0}
+.dept{font-variant:small-caps;font-size:12px}
+.task h2{font-family:var(--display)}
+
+/* ===== 13. "LUDZKIE" DODATKI: odręczne notatki, taśma, plama po kawie, sprawdzian, wynik ===== */
+.scribble{font:italic 17px/1.35 var(--hand);color:var(--pen);transform:rotate(-1.2deg);margin:2px 0 0 6px;align-self:flex-start;border-bottom:1px dashed var(--line);padding-bottom:2px}
+.hintbox{background:#f1e2a2;color:#2c2410;font:italic 16px/1.45 var(--hand);transform:rotate(-.4deg);box-shadow:2px 3px 0 rgba(0,0,0,.2);border-left:0;position:relative;padding:14px 18px 12px}
+.hintbox::before{content:"";position:absolute;top:-9px;left:26px;width:72px;height:18px;background:rgba(214,198,140,.8);transform:rotate(-3deg);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.hintbox strong{font:700 13px var(--sans);font-style:normal;letter-spacing:.06em;text-transform:uppercase}
+.hintbox code{background:rgba(0,0,0,.08);color:inherit}
+.task{position:relative}
+.task::after{content:"";position:absolute;top:-10px;right:30px;width:76px;height:20px;background:rgba(210,195,140,.65);transform:rotate(4deg);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.stagewrap::after{content:"";position:absolute;right:18px;top:16px;width:92px;height:92px;border-radius:50%;border:5px solid rgba(120,80,30,.1);box-shadow:inset 0 0 14px rgba(120,80,30,.1);pointer-events:none;z-index:4}
+.chip.ans{background:var(--ui2);border-color:var(--ink)}
+.chip.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.seg:disabled{opacity:.45;cursor:not-allowed}
+/* Pasek sprawdzianu, okno ustawiania czasu i ekran wyniku. */
+.testbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:2px solid var(--ink);background:var(--ui);padding:8px 12px;font:700 13px var(--sans);letter-spacing:.06em;text-transform:uppercase}
+.testbar .grow{flex:1}
+.timer{font:700 26px/1 var(--mono);letter-spacing:.04em}
+.timer.low{color:var(--bad)}
+.trow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0}
+#tmin{width:96px;font:700 22px var(--mono);padding:6px 8px;border:2px solid var(--ink);background:var(--ui);color:var(--ink);border-radius:0}
+.tpresets{display:flex;gap:6px;flex-wrap:wrap}
+.score{border:2px solid var(--ink);padding:12px 16px;display:flex;flex-direction:column;gap:2px;margin-bottom:10px;background:var(--ui2)}
+.score .big{font:900 44px/1 var(--display)}
+.rev{border-bottom:1px solid var(--line);padding:4px 0}
+.rev summary{cursor:pointer;font-weight:700;padding:4px 0}
+.rev.ok .ico,.rl li.ok .ico{color:var(--good)}.rev.bad .ico,.rl li.bad .ico{color:var(--bad)}
+.rl{list-style:none;padding:0;margin:6px 0}.rl li{margin:3px 0;font-size:13px}
+.rev pre{background:#1a150d;color:#e6d9ba;padding:8px;font:12px/1.5 var(--mono);overflow:auto;margin:6px 0}
+/* Szacunek dla osób, które wyłączyły animacje w systemie. */
+@media (prefers-reduced-motion:reduce){.stamp.show{animation:none}}

@@ -1,0 +1,168 @@
+INSTRUKCJA: JAK ZMIENIAĆ, DODAWAĆ I USUWAĆ ZADANIA
+====================================================
+Redaktor Semantyczny: Łamanie Gazety INF.03
+Autor: Mateusz Kostrzeński
+
+Wszystkie zadania są w jednym pliku:   js/04-poziomy.js
+Otwórz go w dowolnym edytorze tekstu (np. Notatnik, VS Code). Po zmianie zapisz plik
+i odśwież stronę w przeglądarce (klawisz F5, a najlepiej Ctrl+F5).
+
+
+1. JAK WYGLĄDA JEDNO ZADANIE
+----------------------------
+Tablica LEVELS zawiera zadania po kolei. Każde zadanie to obiekt w nawiasach { }:
+
+{ dept:'POGODA', title:'Szpalta boczna z depeszami',
+  task:'Polecenie widoczne dla ucznia...',
+  exam:'Notatka egzaminacyjna (pokazuje się tylko w trybie łatwym).',
+  hints:['Pierwsza wskazówka.','Druga wskazówka.'],
+  code: ...kod startowy...,
+  blocks:[ ...bloki do sprawdzenia... ],
+  extra:[ ...dodatkowe wymagania (nieobowiązkowe)... ] },
+
+Znaczenie pól:
+  dept     nazwa działu gazety, mała etykieta nad tytułem (np. 'KRAJ', 'SPORT')
+  title    tytuł zadania (w trybie trudnym i sprawdzianie jest ukryty)
+  task     polecenie. Pisz jasno, co uczeń ma zrobić
+  exam     krótka uwaga egzaminacyjna (tylko tryb łatwy)
+  hints    DOKŁADNIE dwie wskazówki w tablicy (tryb łatwy pokazuje obie)
+  code     kod startowy, który uczeń widzi w edytorze (patrz punkt 2)
+  blocks   lista bloków, które program sprawdza (patrz punkt 3)
+  extra    dodatkowe wymagania, np. "jest tylko jeden <main>" (patrz punkt 5)
+
+UWAGA: między polami musi być przecinek, a tekst w apostrofach ' ' nie może zawierać
+apostrofu w środku. Jeśli potrzebujesz apostrofu, użyj cudzysłowu ”…” albo zapisz \'.
+
+
+2. KOD STARTOWY (pole code)
+---------------------------
+Kod startowy to zwykły tekst HTML. Zawiera tylko to, co jest w <body> (DOCTYPE, html,
+head i body są zablokowane w edytorze). Możesz go napisać na dwa sposoby:
+
+a) Ręcznie, w apostrofach odwróconych (backtick), np.:
+   code:`<div id="winieta">
+     <h1>Dziennik</h1>
+   </div>`
+
+b) Z gotowych fragmentów FR (na górze pliku). Fragment przyjmuje nazwę znacznika:
+   code:[FR.winieta('div'), FR.dzialy('nav')].join('\n')
+   Tu winieta jest jeszcze zwykłym <div> (do poprawy), a pasek działów jest już <nav>.
+
+ZASADY:
+  * Każdy element, który ma być sprawdzany, MUSI mieć atrybut id (np. id="winieta").
+    Uczeń nie powinien go usuwać, bo po id program rozpoznaje bloki.
+  * Każdy znacznik musi być poprawnie zamknięty, także w kodzie startowym.
+  * Wszystkie id w jednym zadaniu muszą być różne.
+
+
+3. BLOKI DO SPRAWDZENIA (pole blocks)
+-------------------------------------
+Dla każdego sprawdzanego elementu dopisz obiekt:
+
+{id:'winieta', tag:'header', in:'root',
+ why:'Komunikat, gdy jest dobrze.',
+ trap:{section:'Komunikat, gdy uczeń użył <section>.', nav:'Komunikat dla <nav>.'}}
+
+  id    to samo id, które jest w kodzie startowym
+  tag   poprawny znacznik. Może być jeden: tag:'header'
+        albo kilka dozwolonych: tag:['div','main']  (rozwiązanie wzorcowe używa pierwszego)
+        Skrót fut('main') znaczy: 'div' albo 'main' (przydatne dla bloków, które
+        uczeń dopiero poprawi w późniejszym zadaniu)
+  in    id rodzica, w którym blok ma leżeć. 'root' oznacza "bezpośrednio w <body>".
+        Można pominąć, wtedy miejsce nie jest sprawdzane
+  inMsg (nieobowiązkowe) własny komunikat, gdy blok leży w złym miejscu
+  why   komunikat po polsku, gdy blok jest poprawny
+  trap  (nieobowiązkowe) komunikaty na typowe pomyłki. Klucz to zły znacznik,
+        wartość to wyjaśnienie dlaczego jest zły. Dla pomyłek, których nie opisałeś,
+        program sam zbuduje komunikat ze słownika MEAN (plik js/01-narzedzia.js)
+
+PODPOWIEDŹ: ucz na pułapkach egzaminacyjnych (section zamiast article, header zamiast
+footer, drugi main, address do zwykłego adresu). Jeden dobry komunikat w trap uczy więcej
+niż trzy proste zadania.
+
+
+4. ROZWIĄZANIE WZORCOWE
+-----------------------
+Zwykle nic nie musisz robić: program sam zamienia znaczniki w kodzie startowym na te z pola
+tag (pierwszy z listy) i z tego robi "Makietę docelową" oraz wzorzec w przeglądzie sprawdzianu.
+
+Gdy sama zamiana nazw nie wystarcza:
+  * patch:[['tekst do znalezienia','tekst, który go zastąpi']]
+    np. dopisanie brakującego nagłówka:
+    patch:[['<section id="dz-sport">','<section id="dz-sport">\n    <h2>Sport</h2>']]
+  * solution:`...pełny kod rozwiązania...`
+    gdy trzeba coś przenieść (jak w zadaniu "Układ dwuszpaltowy")
+
+
+5. DODATKOWE WYMAGANIA (pole extra)
+-----------------------------------
+Każde wymaganie to etykieta i funkcja, która dostaje dokument (d) i zwraca true/false:
+
+extra:[
+  {label:'Na stronie jest dokładnie jeden <main>', test:d => d.querySelectorAll('main').length === 1},
+  {label:'Każdy <article> ma nagłówek', test:d => [...d.querySelectorAll('article')].every(hasH)}
+]
+
+d to drzewo DOM pisane przez ucznia, więc działają zwykłe metody: querySelector,
+querySelectorAll, getAttribute i tak dalej. hasH(el) sprawdza, czy element ma nagłówek h1-h6.
+
+
+6. JAK DODAĆ NOWE ZADANIE
+-------------------------
+1. Znajdź koniec tablicy LEVELS (ostatnie zadanie kończy się znakami } ].
+2. Za ostatnim zadaniem dodaj przecinek i wklej nowy obiekt zadania (punkt 1).
+3. Numeracja jest automatyczna, nic nie numerujesz ręcznie.
+4. Zaktualizuj liczbę zadań w tekstach, które ją wymieniają:
+     index.html (okno sprawdzianu: "Czternaście zadań...")
+     README.md, js/04-poziomy.js (komentarz na górze)
+   Pozostałe liczby (np. "poziom 3 z 14") program liczy sam.
+
+JAK USUNĄĆ ZADANIE: usuń cały obiekt { ... } razem z przecinkiem. Zadania po nim przesuną
+się o jeden numer.
+
+JAK ZMIENIĆ KOLEJNOŚĆ: wytnij cały obiekt zadania i wklej w nowe miejsce w tablicy.
+
+JAK ZMIENIĆ SAM TEKST: zmień pola task, exam, hints, why albo trap. Nic więcej nie trzeba.
+
+
+7. JAK SPRAWDZIĆ, CZY ZADANIE DZIAŁA
+------------------------------------
+1. Otwórz index.html, wybierz zadanie i wpisz je ręcznie albo użyj testu poniżej.
+2. Szybki test w konsoli (klawisz F12, karta Console). Wklej, wpisując numer zadania
+   zamiast 15:
+
+   const g = __game, n = 15;
+   g.loadLevel(n);
+   const ta = document.querySelector('#code');
+   ta.value = g.solutionOf(g.LEVELS[n - 1]);
+   ta.dispatchEvent(new Event('input'));
+   g.check();
+   g.ev.pass        // powinno być true
+
+   Jeśli wyjdzie false, zajrzyj do g.ev.blocks i g.ev.extras (które punkty są złe)
+   oraz g.ev.syn.errors (błędy składni w kodzie startowym lub w patch).
+3. Sprawdź też, czy kod STARTOWY nie przechodzi od razu (powinno być false), bo
+   inaczej zadanie nic nie uczy.
+
+
+8. NAJCZĘSTSZE PROBLEMY
+-----------------------
+  * Strona jest pusta albo gra się nie uruchamia: w pliku jest błąd składni JavaScript.
+    Naciśnij F12 i zobacz czerwony komunikat w konsoli. Zwykle brakuje przecinka,
+    nawiasu albo apostrof w tekście przerwał napis.
+  * "Nie znaleziono bloku #...": id w polu blocks różni się od id w kodzie startowym.
+  * Zadanie nie przechodzi mimo dobrego rozwiązania: sprawdź pole in (rodzic) oraz
+    wymagania w extra. Użyj testu z punktu 7.
+  * Zmieniłeś kod startowy, a w edytorze nadal widać stary: gra zapamiętuje szkice
+    ucznia. Kliknij "Resetuj poziom" albo "Postęp i reset" i "Zeruj cały postęp".
+
+
+9. CO JEST W KTÓRYM PLIKU
+-------------------------
+  js/04-poziomy.js   zadania (ten plik edytujesz najczęściej)
+  js/09-sciagawka.js treść ściągawki INF.03
+  js/01-narzedzia.js słownik MEAN (opisy znaczników używane w komunikatach)
+  css/style.css      wygląd strony i makiety gazety
+  index.html         struktura strony
+
+Powodzenia przy układaniu własnych zadań!

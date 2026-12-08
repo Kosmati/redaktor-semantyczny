@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<!--
+  REDAKTOR SEMANTYCZNY: Łamanie Gazety INF.03
+  Plik: index.html  (szkielet strony, czyli HTML)
+
+  Autor: Mateusz Kostrzeński.
+
+  Projekt składa się z trzech części:
+    1) index.html     zawiera strukturę (znaczniki semantyczne HTML5),
+    2) css/style.css  zawiera wygląd (kolory, układ, gazeta z 1880 roku),
+    3) js/*.js        zawiera działanie gry (edytor, ocena, sprawdzian).
+
+  Aby uruchomić, otwórz ten plik w przeglądarce. Nie trzeba serwera ani internetu.
+-->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="claude:viewport-fit-sides" content="cover">
+  <title>Redaktor Semantyczny</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- Główny kontener aplikacji. Klasa "loading" ukrywa kolumny, dopóki skrypt nie skończy startu (dzięki temu edytor nie "skacze"). -->
+<div class="app loading" id="app">
+  <!-- NAGŁÓWEK STRONY: tytuł gry i przyciski narzędzi (ściągawka, postęp). Znacznik <header> = wstęp strony. -->
+  <header class="bar">
+    <div class="brand"><h1>Redaktor Semantyczny</h1><span>Łamanie Gazety · INF.03</span></div>
+    <nav aria-label="Narzędzia">
+      <button class="btn" id="btnCheat" type="button">Ściągawka INF.03</button>
+      <button class="btn" id="btnProg" type="button">Postęp i reset</button>
+    </nav>
+  </header>
+  <!-- Ozdobny pasek z datą gazety z 1880 roku. To tylko klimat, nie ma żadnej logiki. -->
+  <p class="dateline"><span>Rok XXI · Nr 331</span><span class="orn">❦ Warszawa, sobota 27 listopada 1880 ❦</span><span>Cena 5 kop.</span></p>
+  <!-- WYBÓR POZIOMU TRUDNOŚCI: cztery przyciski. Skrypt (js/10-tryby.js) czyta atrybut data-diff. -->
+  <div class="diffs" role="group" aria-label="Poziom trudności">
+    <span class="lbl">Trudność</span>
+    <button class="seg" type="button" data-diff="easy" aria-pressed="true">Łatwy</button>
+    <button class="seg" type="button" data-diff="medium" aria-pressed="false">Średni</button>
+    <button class="seg" type="button" data-diff="hard" aria-pressed="false">Trudny</button>
+    <button class="seg" type="button" data-diff="test" aria-pressed="false">Sprawdzian</button>
+    <p class="meta" id="diffnote"></p>
+  </div>
+  <!-- PASEK SPRAWDZIANU: odliczanie czasu i przycisk zakończenia. Domyślnie ukryty (atrybut hidden). -->
+  <div class="testbar" id="testbar" hidden>
+    <span id="tlabel"></span><strong class="timer" id="timer"></strong><span class="grow"></span>
+    <button class="btn primary" id="tfinish" type="button">Zakończ sprawdzian</button>
+    <button class="btn" id="tresult" type="button" hidden>Pokaż wynik</button>
+    <button class="btn" id="tnew" type="button" hidden>Nowy sprawdzian</button>
+  </div>
+
+  <!-- GŁÓWNA TREŚĆ STRONY: dwie kolumny. Na stronie jest dokładnie jeden <main>. -->
+  <main class="cols">
+    <section class="col left" aria-labelledby="h-left">
+      <h2 class="sr-only" id="h-left">Zadanie i edytor kodu</h2>
+      <!-- Numery zadań. Przyciski dodaje skrypt (funkcja buildLevels). -->
+      <div class="levels" id="levels" role="group" aria-label="Wybór poziomu"></div>
+      <!-- Żółta karteczka ze wskazówką (tylko w trybie łatwym). <aside> = treść poboczna. -->
+      <aside class="hintbox" id="hintbox" hidden></aside>
+      <!-- Polecenie do bieżącego zadania. Treść wstawia funkcja buildTask. -->
+      <section class="task" id="task" aria-label="Polecenie"></section>
+
+      <!-- EDYTOR KODU zbudowany z trzech warstw: numery linii (.gut), pokolorowana kopia kodu (<pre>) i przezroczysta <textarea>, w której naprawdę piszesz. -->
+      <div class="editor">
+        <div class="edhead"><span>Skład strony · edytuj tylko środek</span>
+          <label><input type="checkbox" id="sync"> Synchronizuj parę znaczników</label></div>
+        <!-- Linie zablokowane (DOCTYPE, html, head, body). Wypełnia je skrypt. -->
+        <div id="lockTop"></div>
+        <div class="edbody">
+          <div class="gut" id="gut" aria-hidden="true"><div id="gutIn"></div></div>
+            <!-- Warstwa kodu: <pre> pokazuje kolory, <textarea> przyjmuje tekst. Obie mają ten sam krój i wysokość linii (21px), żeby się pokrywały. -->
+        <div class="cw">
+            <pre aria-hidden="true" id="hl"><code id="hlIn"></code></pre>
+            <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="Edytor kodu HTML"></textarea>
+          </div>
+        </div>
+        <div id="lockBot"></div>
+        <div class="ederrs" id="ederrs" role="status"></div>
+      </div>
+
+      <!-- PRZYCISKI POD EDYTOREM: sprawdzenie, podpowiedź, reset i przejście dalej. -->
+      <div class="actions">
+        <button class="btn primary" id="btnCheck" type="button">Sprawdź skład</button>
+        <button class="btn" id="btnHint" type="button">Pokaż odpowiedzi</button>
+        <button class="btn warn" id="btnReset" type="button">Resetuj poziom</button>
+        <button class="btn primary" id="btnNext" type="button" hidden>Następny poziom →</button>
+        <span class="grow"></span>
+        <span class="meta" id="meta"></span>
+      </div>
+    </section>
+
+    <section class="col right" aria-labelledby="h-right">
+      <h2 class="sr-only" id="h-right">Stół redakcyjny: podgląd strony</h2>
+      <!-- Przełącznik widoku podglądu: Twój skład / Makieta docelowa / Nałożenie. -->
+      <div class="tabs" role="group" aria-label="Widok makiety">
+        <span class="lbl">Stół redakcyjny</span>
+        <button class="seg" type="button" data-view="live" aria-pressed="true">Twój skład</button>
+        <button class="seg" type="button" data-view="target" aria-pressed="false">Makieta docelowa</button>
+        <button class="seg" type="button" data-view="overlay" aria-pressed="false">Nałożenie</button>
+      </div>
+      <!-- STÓŁ REDAKCYJNY: tu skrypt rysuje gazetę zbudowaną z Twojego kodu. Drugi .paper to makieta wzorcowa (widmo). Pieczątka pokazuje się po zaliczeniu. -->
+      <div class="stagewrap" id="stagewrap">
+        <div class="stage v-live" id="stage">
+          <div class="paper" id="paperLive"></div>
+          <div class="paper ghost" id="paperTarget" aria-hidden="true"></div>
+        </div>
+        <div class="stamp" id="stamp">ZŁAMANO POPRAWNIE<small>PIECZĄTKA REDAKTORA NACZELNEGO</small></div>
+      </div>
+      <!-- KOREKTA REDAKCYJNA: lista uwag do każdego bloku (generuje renderKorekta). -->
+      <section class="korekta" id="korekta" aria-live="polite" aria-label="Korekta redakcyjna"></section>
+    </section>
+  </main>
+  <!-- Stopka strony. -->
+  <footer class="foot">
+    <p>Autor: Mateusz Kostrzeński.</p>
+    <p class="foot-note">Projekt edukacyjny do egzaminu INF.03. Kod aplikacji jest podzielony na pliki HTML, CSS i JavaScript i opisany komentarzami.</p>
+  </footer>
+</div>
+
+<!-- OKNO MODALNE: ściągawka INF.03, postęp i wynik sprawdzianu. Zawartość zmienia funkcja renderModal. -->
+<div class="ov" id="ov" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+    <div class="mh"><h2 id="mtitle">Ściągawka INF.03</h2><button class="btn" id="mclose" type="button">Zamknij</button></div>
+    <div class="mtabs" id="mtabs"></div>
+    <div class="mb" id="mbody"></div>
+  </div>
+</div>
+<!-- OKNO USTAWIEŃ SPRAWDZIANU: tu wpisujesz czas w minutach przed startem. -->
+<div class="ov" id="setup" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="stitle" style="width:min(520px,100%)">
+    <div class="mh"><h2 id="stitle">Sprawdzian</h2></div>
+    <div class="mb">
+      <p>Czternaście zadań w losowej kolejności. Dostaniesz tylko polecenia, bez wskazówek, notatek i korekty w trakcie. Zadania sprawdzę dopiero na końcu: zobaczysz wynik i będziesz mógł przejrzeć swoje odpowiedzi.</p>
+      <label for="tmin"><strong>Ile masz czasu? (minuty)</strong></label>
+      <div class="trow"><input id="tmin" type="number" min="1" max="180" step="1" value="45" inputmode="numeric"><span id="tpresets" class="tpresets"></span></div>
+      <p class="meta" id="terr" role="alert"></p>
+      <p>Możesz skończyć wcześniej przyciskiem „Zakończ sprawdzian”. Gdy czas minie, sprawdzian zakończy się sam.</p>
+      <p class="actions"><button class="btn primary" id="tstart" type="button">Rozpocznij sprawdzian</button><button class="btn" id="tcancel" type="button">Anuluj</button></p>
+    </div>
+  </div>
+</div>
+<!-- Małe powiadomienie na dole ekranu (funkcja toast). role="status" czyta je czytnik ekranu. -->
+<div class="toast" id="toast" role="status" hidden></div>
+
+<!--
+  SKRYPTY. Kolejność ma znaczenie: każdy plik korzysta z tego, co zdefiniowały poprzednie.
+  Używamy zwykłych skryptów (bez modułów), żeby gra działała po dwukliku w index.html.
+-->
+<script src="js/01-narzedzia.js"></script>
+<script src="js/02-skladnia.js"></script>
+<script src="js/03-podglad.js"></script>
+<script src="js/04-poziomy.js"></script>
+<script src="js/05-stan.js"></script>
+<script src="js/06-ocena.js"></script>
+<script src="js/07-edytor-interfejs.js"></script>
+<script src="js/08-zdarzenia.js"></script>
+<script src="js/09-sciagawka.js"></script>
+<script src="js/10-tryby.js"></script>
+<script src="js/11-sprawdzian.js"></script>
+<script src="js/12-start.js"></script>
+</body>
+</html>
