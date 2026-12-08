@@ -18,11 +18,8 @@ i poprawiasz strukturę strony znacznikami semantycznymi (`header`, `nav`, `main
 ## Jak uruchomić
 Otwórz plik `index.html` w przeglądarce (dwuklik).
 
-## Jak włączyć GitHub Pages
-1. Wrzuć pliki projektu do repozytorium tak, żeby `index.html` leżał w głównym katalogu.
-2. Wejdź w **Settings → Pages**.
-3. W sekcji **Build and deployment** wybierz **Deploy from a branch**, gałąź `main` i folder `/ (root)`.
-4. Po minucie strona będzie dostępna pod adresem podanym na górze ekranu Pages. Możesz wkleić ten link na górze README.
+##GitHub Pages
+https://kosmati.github.io/redaktor-semantyczny/
 
 ## Struktura projektu
 ```
