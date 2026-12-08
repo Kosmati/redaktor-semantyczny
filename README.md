@@ -18,7 +18,7 @@ i poprawiasz strukturę strony znacznikami semantycznymi (`header`, `nav`, `main
 ## Jak uruchomić
 Otwórz plik `index.html` w przeglądarce (dwuklik).
 
-##GitHub Pages
+## GitHub Pages
 https://kosmati.github.io/redaktor-semantyczny/
 
 ## Struktura projektu
